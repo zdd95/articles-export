@@ -3,26 +3,56 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="color-scheme" content="light dark">
     <title>Articles Export</title>
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230891b2'/%3E%3Ctext x='16' y='22' font-family='Arial,sans-serif' font-size='16' font-weight='bold' fill='white' text-anchor='middle'%3EA%3C/text%3E%3C/svg%3E">
+    <meta name="theme-color" content="#f8fafc">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link
+        href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap"
+        rel="stylesheet">
     <link rel="stylesheet" href="styles.css">
-    <!-- SheetJS для XLSX -->
-    <script src="https://cdn.sheetjs.com/xlsx-0.20.2/package/dist/xlsx.full.min.js"></script>
+    <script src="theme.js"></script>
 </head>
 <body>
-    <div class="container">
-        <!-- Заголовок с кнопкой сброса -->
-        <div class="header-row">
-            <h1>Articles Export</h1>
-            <button onclick="resetAllFilters()" class="reset-all-btn">Сбросить все</button>
-        </div>
+    <div id="matrixBackground" class="matrix-bg" aria-hidden="true">
+        <canvas id="matrixCanvas"></canvas>
+    </div>
 
-        <!-- Фильтры -->
-        <div class="filters-section">
+    <div class="page">
+        <header class="page-header">
+            <div class="page-header__bar">
+                <button type="button" class="badge">Articles · Export</button>
+                <div class="page-header__actions">
+                    <button type="button" id="theme-toggle" class="theme-toggle" aria-label="Переключить тему" title="Тёмная тема">
+                        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="theme-icon theme-icon-to-dark" aria-hidden="true">
+                            <defs>
+                                <mask id="articles-moon-cut">
+                                    <rect width="24" height="24" fill="white" stroke="none"/>
+                                    <circle cx="16.2" cy="8.8" r="7.4" fill="black" stroke="none"/>
+                                </mask>
+                            </defs>
+                            <circle cx="12" cy="12" r="9" fill="currentColor" stroke="none" mask="url(#articles-moon-cut)"/>
+                        </svg>
+                        <span class="theme-icon theme-icon-to-matrix" aria-hidden="true">😎</span>
+                        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="theme-icon theme-icon-to-light" aria-hidden="true">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M12 3v2.25m6.364.386-1.591 1.591M21 12h-2.25m-.386 6.364-1.591-1.591M12 18.75V21m-4.773-4.227-1.591 1.591M5.25 12H3m4.227-4.773L5.636 5.636"/>
+                            <circle cx="12" cy="12" r="4" fill="currentColor" stroke="none"/>
+                        </svg>
+                    </button>
+                </div>
+            </div>
+            <div class="page-rule" aria-hidden="true"></div>
+            <h1>Articles Export</h1>
+            <p class="page-subtitle">Поиск и выгрузка статей из БД по проектам, ключевым словам и периоду публикации.</p>
+        </header>
+
+        <section class="card filters-card">
             <!-- Первая строка: Проект + Даты + Активные + Коммерческие -->
-            <div class="filter-row">
-                <!-- Проект -->
+            <div class="form-row form-row--filters">
                 <div class="filter-group">
-                    <label for="projectFilter">Проект:</label>
+                    <label for="projectFilter">Проект</label>
                     <div class="dropdown">
                         <input type="text"
                                id="projectFilter"
@@ -43,25 +73,22 @@
                     </div>
                 </div>
 
-                <!-- Дата публикации (с) -->
                 <div class="filter-group">
-                    <label for="dateFrom">Дата публикации (с):</label>
+                    <label for="dateFrom">Дата публикации (с)</label>
                     <div class="date-input-wrapper">
                         <input type="date" id="dateFrom">
                     </div>
                 </div>
 
-                <!-- Дата публикации (по) -->
                 <div class="filter-group">
-                    <label for="dateTo">Дата публикации (по):</label>
+                    <label for="dateTo">Дата публикации (по)</label>
                     <div class="date-input-wrapper">
                         <input type="date" id="dateTo">
                     </div>
                 </div>
 
-                <!-- Активные -->
                 <div class="filter-group">
-                    <label>Активные:</label>
+                    <label>Активные</label>
                     <div class="radio-group">
                         <label class="radio-label">
                             <input type="radio" name="isActive" value="true" checked>
@@ -78,9 +105,8 @@
                     </div>
                 </div>
 
-                <!-- Коммерческие -->
                 <div class="filter-group">
-                    <label>Коммерческие:</label>
+                    <label>Коммерческие</label>
                     <div class="radio-group">
                         <label class="radio-label">
                             <input type="radio" name="isCommercial" value="false" checked>
@@ -98,10 +124,13 @@
                 </div>
             </div>
 
-            <!-- Вторая строка: Ключевые слова (title + lead) -->
-            <div class="filter-row">
-                <div class="filter-group filter-group-wide">
-                    <label for="titleTagInput">Ключевые слова в заголовке:</label>
+            <!-- Ключевые слова: заголовок + лид -->
+            <div class="form-row form-row--keywords">
+                <div class="filter-group">
+                    <div class="filter-label-row">
+                        <label for="titleTagInput">Ключевые слова в заголовке</label>
+                        <span class="info-tip" tabindex="0" role="note" aria-label="Enter или запятая. Несколько слов = OR" data-tip="Enter или запятая. Несколько слов = OR">i</span>
+                    </div>
                     <div class="tags-input-wrapper">
                         <div class="tags-container" id="titleTagsContainer" onclick="focusTagInput('titleTagInput')">
                             <input type="text"
@@ -110,12 +139,14 @@
                                    placeholder="Введите слово и нажмите Enter..."
                                    onkeydown="handleTagInput(event, 'title')">
                         </div>
-                        <div class="tags-hint">Enter или запятая. Несколько слов = OR</div>
                     </div>
                 </div>
 
-                <div class="filter-group filter-group-wide">
-                    <label for="leadTagInput">Ключевые слова в лиде:</label>
+                <div class="filter-group">
+                    <div class="filter-label-row">
+                        <label for="leadTagInput">Ключевые слова в лиде</label>
+                        <span class="info-tip" tabindex="0" role="note" aria-label="Enter или запятая. Несколько слов = OR" data-tip="Enter или запятая. Несколько слов = OR">i</span>
+                    </div>
                     <div class="tags-input-wrapper">
                         <div class="tags-container" id="leadTagsContainer" onclick="focusTagInput('leadTagInput')">
                             <input type="text"
@@ -124,15 +155,17 @@
                                    placeholder="Введите слово и нажмите Enter..."
                                    onkeydown="handleTagInput(event, 'lead')">
                         </div>
-                        <div class="tags-hint">Enter или запятая. Несколько слов = OR</div>
                     </div>
                 </div>
             </div>
 
-            <!-- Третья строка: Ключевые слова в контенте -->
-            <div class="filter-row">
-                <div class="filter-group filter-group-wide">
-                    <label for="contentTagInput">Ключевые слова в контенте:</label>
+            <!-- Ключевые слова: контент -->
+            <div class="form-row form-row--single">
+                <div class="filter-group">
+                    <div class="filter-label-row">
+                        <label for="contentTagInput">Ключевые слова в контенте</label>
+                        <span class="info-tip" tabindex="0" role="note" aria-label="Enter или запятая. Несколько слов = OR" data-tip="Enter или запятая. Несколько слов = OR">i</span>
+                    </div>
                     <div class="tags-input-wrapper">
                         <div class="tags-container" id="contentTagsContainer" onclick="focusTagInput('contentTagInput')">
                             <input type="text"
@@ -141,48 +174,65 @@
                                    placeholder="Введите слово и нажмите Enter..."
                                    onkeydown="handleTagInput(event, 'content')">
                         </div>
-                        <div class="tags-hint">Enter или запятая. Несколько слов = OR. Поиск по таблице articles.content</div>
                     </div>
                 </div>
             </div>
 
-            <!-- Кнопки -->
             <div class="buttons-group">
-                <button onclick="searchArticles()" class="primary-btn">Найти статьи</button>
-                <button onclick="downloadCSV()" id="downloadBtn" class="download-btn" disabled>Скачать CSV</button>
-                <button onclick="downloadXLSX()" id="downloadXlsxBtn" class="xlsx-btn" disabled>Скачать XLSX</button>
+                <button type="button" onclick="searchArticles()" class="primary-btn">Найти статьи</button>
+                <button type="button" onclick="resetAllFilters()" class="reset-all-btn">Сбросить все</button>
             </div>
-        </div>
+            <div class="filters-note">Поиск по таблице articles.content</div>
+        </section>
 
-        <!-- Сообщения и загрузка -->
         <div id="message"></div>
         <div id="loading" class="loading" style="display: none;">Поиск статей...</div>
 
-        <!-- Таблица -->
-        <div id="tableContainer" style="margin-top: 20px;"></div>
-
-        <!-- Пагинация -->
-        <div id="paginationContainer" class="pagination" style="display: none;">
-            <div class="pagination-left">
-                <label for="pageSizeSelect">Показывать по:</label>
-                <select id="pageSizeSelect">
-                    <option value="10">10</option>
-                    <option value="25" selected>25</option>
-                    <option value="50">50</option>
-                    <option value="100">100</option>
-                </select>
-                <span id="totalCount" class="total-count"></span>
+        <section class="card results-card is-empty" id="resultsCard">
+            <div class="results-head">
+                <h2 id="resultsSummary" class="results-summary">Найдено записей: 0</h2>
+                <div class="results-actions">
+                    <button type="button" onclick="downloadCSV()" id="downloadBtn" class="table-action table-action--primary" disabled>Скачать CSV</button>
+                    <button type="button" onclick="downloadXLSX()" id="downloadXlsxBtn" class="table-action table-action--success" disabled>Скачать XLSX</button>
+                </div>
             </div>
-            <div class="pagination-right">
-                <button id="firstPageBtn" class="page-btn" title="Первая">«</button>
-                <button id="prevPageBtn" class="page-btn" title="Назад">‹</button>
-                <span id="pageInfo" class="page-info">Страница 1 из 1</span>
-                <button id="nextPageBtn" class="page-btn" title="Вперёд">›</button>
-                <button id="lastPageBtn" class="page-btn" title="Последняя">»</button>
+            <div class="results-meta">
+                <div class="data-period" id="dataPeriod"></div>
+                <div class="page-info page-info--top" id="pageInfoTop"></div>
             </div>
-        </div>
+            <div id="tableContainer"></div>
+            <div id="paginationContainer" class="pagination" style="display: none;">
+                <div class="pagination-info">
+                    <span id="pageInfo" class="page-info"></span>
+                </div>
+                <div class="pagination-controls">
+                    <nav class="pagination-nav hidden" id="paginationNav" aria-label="Постраничная навигация">
+                        <button type="button" id="firstPageBtn" class="page-btn" title="Первая страница" aria-label="Первая страница">«</button>
+                        <button type="button" id="prevPageBtn" class="page-btn" title="Назад" aria-label="Предыдущая страница">‹</button>
+                        <div id="pageNumbers" class="page-numbers"></div>
+                        <button type="button" id="nextPageBtn" class="page-btn" title="Вперёд" aria-label="Следующая страница">›</button>
+                        <button type="button" id="lastPageBtn" class="page-btn" title="Последняя страница" aria-label="Последняя страница">»</button>
+                    </nav>
+                    <div class="page-size">
+                        <label for="pageSizeSelect">На странице</label>
+                        <select id="pageSizeSelect">
+                            <option value="10">10</option>
+                            <option value="25" selected>25</option>
+                            <option value="50">50</option>
+                            <option value="100">100</option>
+                        </select>
+                    </div>
+                </div>
+            </div>
+        </section>
     </div>
 
+    <div class="scroll-fab">
+        <button type="button" id="scrollUpBtn" class="fab-btn" title="Наверх">▲</button>
+        <button type="button" id="scrollDownBtn" class="fab-btn" title="Вниз">▼</button>
+    </div>
+
+    <script src="vendor/xlsx.full.min.js"></script>
     <script src="script.js"></script>
 </body>
 </html>
