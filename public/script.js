@@ -409,10 +409,18 @@ async function searchArticles() {
     const loadingDiv = document.getElementById('loading');
     const downloadBtn = document.getElementById('downloadBtn');
     const downloadXlsxBtn = document.getElementById('downloadXlsxBtn');
+    const resultsCard = document.getElementById('resultsCard');
+    const resultsSummary = document.getElementById('resultsSummary');
+    const dataPeriod = document.getElementById('dataPeriod');
+    const pageInfoTop = document.getElementById('pageInfoTop');
 
     messageDiv.innerHTML = '';
     document.getElementById('tableContainer').innerHTML = '';
     document.getElementById('paginationContainer').style.display = 'none';
+    if (resultsCard) resultsCard.classList.add('is-empty');
+    if (resultsSummary) resultsSummary.textContent = 'Найдено записей: 0';
+    if (dataPeriod) dataPeriod.innerHTML = '';
+    if (pageInfoTop) pageInfoTop.textContent = '';
     downloadBtn.disabled = true;
     downloadXlsxBtn.disabled = true;
     currentArticles = [];
@@ -455,7 +463,7 @@ async function searchArticles() {
         body.isActive = isActive;
     }
 
-    loadingDiv.style.display = 'block';
+    loadingDiv.style.display = 'flex';
 
     try {
         const response = await fetch('/api/articles/search', {
@@ -474,14 +482,14 @@ async function searchArticles() {
         currentLimit = data.limit || 5000;
 
         if (currentArticles.length === 0) {
-            messageDiv.innerHTML = '<div class="success">Найдено записей: 0</div>';
+            if (resultsCard) resultsCard.classList.remove('is-empty');
+            if (resultsSummary) resultsSummary.textContent = 'Найдено записей: 0';
             document.getElementById('tableContainer').innerHTML =
-                '<p style="padding:20px;text-align:center;color:#666;">Ничего не найдено. Попробуйте изменить фильтры.</p>';
+                '<div class="empty-state">Ничего не найдено. Попробуйте изменить фильтры.</div>';
             return;
         }
 
         sortTable();
-        messageDiv.innerHTML = `<div class="success">Найдено записей: ${currentArticles.length} (Лимит запроса: ${currentLimit})</div>`;
         downloadBtn.disabled = false;
         downloadXlsxBtn.disabled = false;
 
@@ -564,6 +572,7 @@ function renderCurrentView() {
 
     displayTable(pageSlice);
     updatePaginationUI(total, totalPages);
+    if (window.__updateScrollFabVisibility) window.__updateScrollFabVisibility();
 }
 
 function getTotalPages() {
@@ -582,19 +591,41 @@ function setPage(page) {
 
 function updatePaginationUI(totalCount, totalPages) {
     const container = document.getElementById('paginationContainer');
+    const card = document.getElementById('resultsCard');
     const pageInfo = document.getElementById('pageInfo');
-    const totalCountEl = document.getElementById('totalCount');
+    const pageInfoTop = document.getElementById('pageInfoTop');
+    const nav = document.getElementById('paginationNav');
+    const pageNumbers = document.getElementById('pageNumbers');
+    const summary = document.getElementById('resultsSummary');
     const firstBtn = document.getElementById('firstPageBtn');
     const prevBtn = document.getElementById('prevPageBtn');
     const nextBtn = document.getElementById('nextPageBtn');
     const lastBtn = document.getElementById('lastPageBtn');
 
+    if (card) card.classList.remove('is-empty');
     if (!container) return;
 
     container.style.display = totalCount > 0 ? 'flex' : 'none';
 
-    if (pageInfo) pageInfo.textContent = `Страница ${currentPage} из ${totalPages}`;
-    if (totalCountEl) totalCountEl.textContent = `Всего: ${totalCount}`;
+    const hasPagination = totalPages > 1;
+
+    if (pageInfo) {
+        pageInfo.textContent = hasPagination ? `Страница ${currentPage} из ${totalPages}` : '';
+    }
+    if (pageInfoTop) {
+        pageInfoTop.textContent = hasPagination ? `Страница ${currentPage} из ${totalPages}` : '';
+    }
+    if (nav) nav.classList.toggle('hidden', !hasPagination);
+    if (pageNumbers) renderPageNumbers(pageNumbers, totalPages);
+
+    if (summary) {
+        const availableOnPage = totalCount > 0
+            ? Math.max(0, Math.min(pageSize, totalCount - (currentPage - 1) * pageSize))
+            : 0;
+        const limitPart = currentLimit ? ` · лимит запроса: ${currentLimit}` : '';
+
+        summary.innerHTML = `Найдено записей: ${totalCount} <span class="results-summary__muted">(доступно на странице ${availableOnPage}${limitPart})</span>`;
+    }
 
     const isFirst = currentPage === 1;
     const isLast = currentPage === totalPages;
@@ -604,15 +635,71 @@ function updatePaginationUI(totalCount, totalPages) {
     if (lastBtn) lastBtn.disabled = isLast;
 }
 
+// Окно номеров страниц — не больше 7.
+function renderPageNumbers(container, totalPages) {
+    const PAGE_WINDOW = 7;
+
+    container.innerHTML = '';
+
+    if (totalPages <= 1) {
+        return;
+    }
+
+    let start = Math.max(currentPage - Math.floor(PAGE_WINDOW / 2), 1);
+    let end = start + PAGE_WINDOW - 1;
+
+    if (end > totalPages) {
+        end = totalPages;
+        start = Math.max(end - PAGE_WINDOW + 1, 1);
+    }
+
+    for (let pageNum = start; pageNum <= end; pageNum++) {
+        if (pageNum === currentPage) {
+            const current = document.createElement('span');
+            current.className = 'page-number is-current';
+            current.textContent = String(pageNum);
+            current.setAttribute('aria-current', 'page');
+            container.appendChild(current);
+            continue;
+        }
+
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.className = 'page-number';
+        button.textContent = String(pageNum);
+        button.addEventListener('click', function () {
+            setPage(pageNum);
+        });
+        container.appendChild(button);
+    }
+}
+
+function renderDataPeriod() {
+    const periodEl = document.getElementById('dataPeriod');
+    if (!periodEl) return;
+
+    const period = calculateDataPeriod();
+    if (!period) {
+        periodEl.innerHTML = '';
+        return;
+    }
+
+    periodEl.innerHTML = `<span><strong>Данные за период:</strong> с ${escapeHtml(period.min)} по ${escapeHtml(period.max)}</span>`;
+}
+
 function displayTable(data) {
     const container = document.getElementById('tableContainer');
 
-    const period = calculateDataPeriod();
-    const periodHtml = period
-        ? `<div class="data-period"><strong>Данные за период:</strong> с ${escapeHtml(period.min)} по ${escapeHtml(period.max)}</div>`
-        : '';
+    renderDataPeriod();
 
-    let html = periodHtml + `
+    if (data.length === 0) {
+        container.innerHTML = '<div class="empty-state">Нет данных для отображения</div>';
+        document.getElementById('paginationContainer').style.display = 'none';
+        return;
+    }
+
+    let html = `
+        <div class="table-scroll">
         <table>
             <thead>
                 <tr>
@@ -654,7 +741,7 @@ function displayTable(data) {
         `;
     });
 
-    html += '</tbody></table>';
+    html += '</tbody></table></div>';
     container.innerHTML = html;
     updateSortIndicators();
 }
@@ -819,6 +906,14 @@ function resetAllFilters() {
     document.getElementById('message').innerHTML = '';
     document.getElementById('tableContainer').innerHTML = '';
     document.getElementById('paginationContainer').style.display = 'none';
+    const resultsCard = document.getElementById('resultsCard');
+    if (resultsCard) resultsCard.classList.add('is-empty');
+    const resultsSummary = document.getElementById('resultsSummary');
+    if (resultsSummary) resultsSummary.textContent = 'Найдено записей: 0';
+    const dataPeriod = document.getElementById('dataPeriod');
+    if (dataPeriod) dataPeriod.innerHTML = '';
+    const pageInfoTop = document.getElementById('pageInfoTop');
+    if (pageInfoTop) pageInfoTop.textContent = '';
     document.getElementById('downloadBtn').disabled = true;
     document.getElementById('downloadXlsxBtn').disabled = true;
     currentArticles = [];
@@ -906,4 +1001,32 @@ document.addEventListener('DOMContentLoaded', function () {
     document.getElementById('prevPageBtn')?.addEventListener('click', () => setPage(currentPage - 1));
     document.getElementById('nextPageBtn')?.addEventListener('click', () => setPage(currentPage + 1));
     document.getElementById('lastPageBtn')?.addEventListener('click', () => setPage(getTotalPages()));
+
+    // Плавающие кнопки прокрутки
+    const scrollFab = document.querySelector('.scroll-fab');
+    const scrollUpBtn = document.getElementById('scrollUpBtn');
+    const scrollDownBtn = document.getElementById('scrollDownBtn');
+
+    function updateScrollFabVisibility() {
+        const isScrollable = document.documentElement.scrollHeight > window.innerHeight + 200;
+        if (scrollFab) scrollFab.classList.toggle('hidden', !isScrollable);
+    }
+
+    if (scrollUpBtn) scrollUpBtn.addEventListener('click', function () {
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+    });
+    if (scrollDownBtn) scrollDownBtn.addEventListener('click', function () {
+        window.scrollTo({ top: document.documentElement.scrollHeight, behavior: 'smooth' });
+    });
+
+    updateScrollFabVisibility();
+    window.addEventListener('resize', updateScrollFabVisibility);
+    window.addEventListener('scroll', function () {
+        const nearTop = window.scrollY < 100;
+        const nearBottom = (window.innerHeight + window.scrollY) > (document.documentElement.scrollHeight - 100);
+        if (scrollUpBtn) scrollUpBtn.style.opacity = nearTop ? '0.5' : '1';
+        if (scrollDownBtn) scrollDownBtn.style.opacity = nearBottom ? '0.5' : '1';
+    });
+
+    window.__updateScrollFabVisibility = updateScrollFabVisibility;
 });
