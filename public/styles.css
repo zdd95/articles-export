@@ -475,12 +475,6 @@ button:disabled {
     margin-top: 18px;
 }
 
-.filters-note {
-    margin-top: 12px;
-    color: var(--muted);
-    font-size: 12px;
-}
-
 button.primary-btn {
     background-color: var(--primary-bg);
     color: var(--primary-fg);
@@ -684,7 +678,7 @@ button.table-action:disabled {
 .search-input {
     width: 100%;
     padding: 9px 12px;
-    font-size: 13px;
+    font-size: 14px;
     border-radius: 10px;
 }
 
@@ -717,7 +711,7 @@ button.table-action:disabled {
     padding: 12px;
     color: var(--muted);
     font-style: italic;
-    font-size: 13px;
+    font-size: 14px;
     text-align: center;
 }
 
@@ -826,7 +820,7 @@ input[type="date"]::-webkit-calendar-picker-indicator {
     border: 1px solid var(--accent-ring);
     background-color: var(--accent-soft);
     color: var(--accent);
-    font-size: 13px;
+    font-size: 14px;
     font-weight: 500;
 }
 
@@ -1042,15 +1036,20 @@ input.tag-input:focus,
 
 .results-summary {
     margin: 0;
-    font-size: 17px;
+    font-size: 16px;
     font-weight: 600;
     color: var(--text);
 }
 
 .results-summary__muted {
-    font-size: 14px;
+    font-size: 16px;
     font-weight: 400;
     color: var(--muted);
+}
+
+.results-summary .info-tip {
+    margin-left: 6px;
+    vertical-align: middle;
 }
 
 .data-period {
@@ -1060,7 +1059,7 @@ input.tag-input:focus,
     margin: 0;
     padding: 0;
     color: var(--muted);
-    font-size: 13px;
+    font-size: 14px;
 }
 
 .data-period strong {
@@ -1288,7 +1287,7 @@ html.dark .badge-free {
 }
 
 .pagination-info {
-    font-size: 13px;
+    font-size: 14px;
     color: var(--muted);
 }
 
@@ -1314,7 +1313,7 @@ html.dark .badge-free {
 select {
     padding: 8px 12px;
     font-family: inherit;
-    font-size: 13px;
+    font-size: 14px;
     color: var(--text);
     background-color: var(--input-bg);
     border: 1px solid var(--rule);
@@ -1336,7 +1335,7 @@ select:focus {
 
 .page-size label {
     margin: 0;
-    font-size: 13px;
+    font-size: 14px;
     font-weight: 400;
     color: var(--muted);
     white-space: nowrap;
@@ -1355,7 +1354,7 @@ select:focus {
 }
 
 .page-info {
-    font-size: 13px;
+    font-size: 14px;
     color: var(--muted);
 }
 
@@ -1399,7 +1398,7 @@ select:focus {
     border-radius: 8px;
     background-color: transparent;
     color: var(--text-soft);
-    font-size: 13px;
+    font-size: 14px;
     font-weight: 500;
     line-height: 1.2;
     cursor: pointer;

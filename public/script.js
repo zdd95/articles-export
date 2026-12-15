@@ -482,8 +482,7 @@ async function searchArticles() {
         currentLimit = data.limit || 5000;
 
         if (currentArticles.length === 0) {
-            if (resultsCard) resultsCard.classList.remove('is-empty');
-            if (resultsSummary) resultsSummary.textContent = 'Найдено записей: 0';
+            updatePaginationUI(0, 1);
             document.getElementById('tableContainer').innerHTML =
                 '<div class="empty-state">Ничего не найдено. Попробуйте изменить фильтры.</div>';
             return;
@@ -622,9 +621,14 @@ function updatePaginationUI(totalCount, totalPages) {
         const availableOnPage = totalCount > 0
             ? Math.max(0, Math.min(pageSize, totalCount - (currentPage - 1) * pageSize))
             : 0;
-        const limitPart = currentLimit ? ` · лимит запроса: ${currentLimit}` : '';
+        const tipText = currentLimit
+            ? `Лимит запроса: ${currentLimit} (задаётся в .env: MAX_RESULTS_LIMIT)`
+            : '';
+        const limitTip = tipText
+            ? ` <span class="info-tip" tabindex="0" role="note" aria-label="${tipText}" data-tip="${tipText}">i</span>`
+            : '';
 
-        summary.innerHTML = `Найдено записей: ${totalCount} <span class="results-summary__muted">(доступно на странице ${availableOnPage}${limitPart})</span>`;
+        summary.innerHTML = `Найдено записей: ${totalCount} <span class="results-summary__muted">(доступно на странице ${availableOnPage})</span>${limitTip}`;
     }
 
     const isFirst = currentPage === 1;
@@ -919,7 +923,7 @@ function resetAllFilters() {
     currentArticles = [];
     lastSortedArticles = [];
     currentPage = 1;
-    currentLimit = 5000;
+    currentLimit = null;
 
     // Удаляем сохранённые фильтры
     localStorage.removeItem(STORAGE_KEY);
